@@ -1,0 +1,58 @@
+/* Builder layout lives in menus.css (shared modal styles). This file keeps
+   builder-specific overrides in one place for easy tweaking. */
+.builder-body { flex: 1 1 0; min-height: 0; display: flex; overflow: hidden; height: 100%; }
+@media (max-width: 760px) { .builder-body { height: auto; } }
+.builder-body .builder-shell { flex: 1; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
+.builder-body .builder-panel { min-height: 0; height: 100%; overflow-y: auto; }
+.builder-body .builder-stage { min-height: 0; height: 100%; }
+#builder-toast.warn { color: #ffe4bd; }
+#builder-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Schnellstart: fertige Gefährte direkt im Builder */
+.builder-ready { margin-bottom: 10px; padding: 8px 9px 9px; border-radius: 12px; background: rgba(255, 203, 85, 0.06); border: 1px solid rgba(255, 203, 85, 0.22); }
+.builder-ready .tip-title { color: var(--amber); margin-bottom: 6px; }
+.ready-row { display: flex; gap: 5px; align-items: stretch; margin-top: 5px; }
+.ready-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 7px; border-radius: 10px; border: 1px solid rgba(120, 190, 255, 0.2); background: rgba(8, 18, 34, 0.7); color: var(--ink); text-align: left; transition: all .14s; }
+.ready-card:hover { border-color: rgba(255, 203, 85, 0.6); background: rgba(18, 34, 58, 0.85); transform: translateY(-1px); }
+.ready-ico { font-size: 17px; flex: none; }
+.ready-txt { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.ready-txt b { font-size: 12px; color: #f6fbff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ready-txt small { font-size: 9px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ready-spawn { flex: none; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(255, 203, 85, 0.55); background: linear-gradient(135deg, rgba(255, 203, 85, 0.28), rgba(255, 140, 60, 0.22)); color: #fff3d6; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; transition: all .14s; }
+.ready-spawn:hover { background: linear-gradient(135deg, rgba(255, 203, 85, 0.45), rgba(255, 140, 60, 0.36)); border-color: #ffd97a; color: #fff; }
+
+/* Compact builder palette so all 10 blocks stay reachable on smaller screens */
+.builder-body .builder-palette { gap: 5px; }
+.builder-body .block-card { padding: 6px 6px; }
+.builder-body .block-glyph { width: 26px; height: 26px; font-size: 13px; }
+.builder-body .block-name { font-size: 11.5px; }
+
+/* Narrow windows (side-panel preview): scrollable stack with the 3D stage on top */
+@media (max-width: 760px) {
+  .builder-card { height: auto; max-height: 92vh; overflow-y: auto; }
+  .builder-body { flex: none; height: auto; overflow: visible; }
+  .builder-body .builder-shell { flex-direction: column; flex-wrap: nowrap; height: auto; overflow: visible; }
+  .builder-body .builder-stage { order: -1; width: 100%; height: 292px; min-height: 292px; flex: none; }
+  .builder-body .builder-panel { width: 100%; height: auto; overflow: visible; flex: none; border: none; border-top: 1px solid var(--line); padding: 10px 12px; }
+  .builder-body .builder-right { order: 1; border-top: none; border-bottom: 1px solid var(--line); }
+  .builder-body .builder-left { order: 2; }
+  .builder-body .builder-palette { grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .builder-body .block-card { padding: 6px 7px; }
+  .builder-body .builder-cats { gap: 4px; margin-bottom: 7px; }
+  .builder-body .builder-cat { padding: 4px 8px; font-size: 10px; }
+  .builder-stage-top .chip { font-size: 9px; padding: 4px 8px; }
+  .builder-status { top: 34px; font-size: 9.5px; padding: 4px 9px; max-width: 94%; }
+  .builder-toast { top: 64px; font-size: 11px; }
+  .builder-hints { display: none; }
+  .builder-zoom { bottom: 8px; right: 8px; flex-direction: row; }
+  .builder-zoom .icon-btn { width: 28px; height: 28px; font-size: 14px; }
+  .builder-block-info, .builder-tips { display: none; }
+  .builder-actions { flex-direction: row; flex-wrap: wrap; margin-bottom: 4px; }
+  .builder-actions .btn-primary { flex-basis: 100%; }
+  .builder-actions-row { flex: 1 1 100%; }
+  .builder-stats { margin-bottom: 4px; }
+  .builder-right .field-label { font-size: 10px; }
+  .builder-name { margin-bottom: 8px; padding: 8px 10px; font-size: 13px; }
+  .builder-paint { margin-bottom: 8px; }
+  .builder-paint .paint-row { gap: 5px; }
+}
