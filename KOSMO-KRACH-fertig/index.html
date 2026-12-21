@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#050a14" />
+    <meta name="description" content="KOSMO KRACH – 3D-Weltraum-Sandbox für Solo-Spieler und Crews bis 10 Spieler: eigene Raumschiffe und Rover bauen, acht Planeten bereisen, Missionen erledigen und Unsinn machen." />
+    <title>KOSMO KRACH · 3D-Weltraum-Sandbox</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23081224'/%3E%3Ccircle cx='32' cy='32' r='15' fill='%2357e4ff'/%3E%3Cpath d='M8 38c10 8 38 8 48-8' fill='none' stroke='%23ffcb55' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='26' cy='27' r='3.5' fill='%23081224'/%3E%3Ccircle cx='38' cy='27' r='3.5' fill='%23081224'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="KOSMO KRACH 3D-Spielwelt"></canvas>
+      <div id="vignette-low"></div>
+      <div id="vignette-damage"></div>
+      <div id="vignette-speed"></div>
+
+      <!-- ───────────────────────── HUD ───────────────────────── -->
+      <div id="hud" class="hidden">
+        <button type="button" id="focus-exit" class="focus-exit glass hidden" title="Vollständiges HUD einblenden [F2]"><span data-ico="focus"></span> HUD einblenden <kbd>F2</kbd></button>
+        <header class="hud-top">
+          <div id="profile-card" class="glass panel profile-card">
+            <div class="avatar" id="profile-avatar">
+              <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
+                <circle cx="24" cy="24" r="21" fill="#0e2138" stroke="currentColor" stroke-width="2.5"/>
+                <circle cx="24" cy="25" r="15" fill="none" stroke="currentColor" stroke-width="2" opacity=".45"/>
+                <circle cx="18" cy="24" r="5" fill="#fff"/><circle cx="30" cy="24" r="5" fill="#fff"/>
+                <circle cx="19" cy="25" r="2.4" fill="#101622"/><circle cx="31" cy="25" r="2.4" fill="#101622"/>
+                <path d="M17 34c4 4 10 4 14 0" fill="none" stroke="#ffcb55" stroke-width="2.6" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="profile-info">
+              <div class="profile-line"><span id="profile-name">Astronaut</span><span class="role-chip" id="profile-role">CREW</span></div>
+              <div class="profile-sub"><span id="profile-status">Aurora-Hauptbasis</span></div>
+            </div>
+            <div class="profile-stats">
+              <div class="credit-pill"><span class="credit-ico">✦</span><b id="profile-credits">150</b><small>Credits</small></div>
+              <div class="online-pill"><i class="dot online"></i><span id="online-count">1/10</span></div>
+            </div>
+          </div>
+
+          <div id="compass-wrap" class="glass compass-wrap">
+            <div id="compass-strip" class="compass-strip"></div>
+            <div class="compass-caret"></div>
+            <div class="compass-readout"><span id="compass-card">N</span><span id="compass-deg">000°</span></div>
+          </div>
+
+          <div class="hud-top-right">
+            <div id="quick-dock" class="quick-dock">
+              <button type="button" class="dock-btn glass" id="dock-map" title="Sternenkarte [M]"><span class="dock-ico" data-ico="map"></span><span class="dock-txt">Karte</span><kbd>M</kbd></button>
+              <button type="button" class="dock-btn glass" id="dock-hangar" title="Hangar [H]"><span class="dock-ico" data-ico="hangar"></span><span class="dock-txt">Hangar</span><kbd>H</kbd></button>
+              <button type="button" class="dock-btn glass" id="dock-builder" title="Schiffs- &amp; Fahrzeug-Builder [B]"><span class="dock-ico" data-ico="builder"></span><span class="dock-txt">Builder</span><kbd>B</kbd></button>
+              <button type="button" class="dock-btn glass" id="dock-armory" title="Waffenwand / Arsenal [X]"><span class="dock-ico" data-ico="target"></span><span class="dock-txt">Arsenal</span><kbd>X</kbd></button>
+              <button type="button" class="dock-btn glass" id="dock-help" title="Hilfe [?]"><span class="dock-ico" data-ico="help"></span><span class="dock-txt">Hilfe</span><kbd>?</kbd></button>
+              <button type="button" class="dock-btn glass" id="dock-focus" title="Fokus-Modus: HUD verkleinern [F2]"><span class="dock-ico" data-ico="focus"></span><span class="dock-txt">Fokus</span><kbd>F2</kbd></button>
+              <button type="button" class="dock-btn glass dock-sound" id="dock-sound" title="Ton an/aus [T]"><span class="dock-ico" data-ico="sound"></span></button>
+            </div>
+            <div id="mission-panel" class="glass panel mission-panel">
+              <div class="mission-head">
+                <div><div class="eyebrow">Missionen</div><div class="mission-world" id="mission-world">Aurora-Hauptbasis</div></div>
+                <div class="mission-head-right">
+                  <div class="mission-count"><b id="mission-done">0</b><span>/3</span></div>
+                  <button type="button" class="panel-toggle" id="mission-toggle" title="Missionen einklappen" aria-label="Missionen ein- oder ausklappen" aria-expanded="true">▾</button>
+                </div>
+              </div>
+              <div id="mission-list" class="mission-list"></div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Chat -->
+        <aside id="chat-panel" class="glass panel chat-panel">
+          <div class="chat-head">
+            <div class="chat-title"><span class="chat-ico" data-ico="chat"></span><span>CREW-FUNK</span><span class="chat-online" id="chat-online">1/10</span></div>
+            <span class="chat-head-right"><span class="chat-hint">[Enter] schreiben</span><button type="button" class="panel-toggle" id="chat-toggle" title="Chat einklappen" aria-label="Chat ein- oder ausklappen" aria-expanded="true">▾</button></span>
+          </div>
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+          <form id="chat-form" class="chat-form" autocomplete="off">
+            <span class="chat-prefix">›</span>
+            <input id="chat-input" type="text" maxlength="200" placeholder="Nachricht an die Crew …" aria-label="Chatnachricht" />
+            <button type="submit" class="chat-send" aria-label="Senden">↵</button>
+          </form>
+        </aside>
+
+        <div id="enemy-labels" aria-hidden="true"></div>
+
+        <!-- Crosshair -->
+        <div id="crosshair" aria-hidden="true">
+          <span class="ch-dot"></span>
+          <span class="ch-tick ch-t"></span><span class="ch-tick ch-r"></span><span class="ch-tick ch-b"></span><span class="ch-tick ch-l"></span>
+          <span id="hitmarker" class="hitmarker"><i></i><i></i><i></i><i></i></span>
+        </div>
+
+        <div id="interact-prompt" class="interact-prompt hidden">
+          <span class="keycap" id="interact-key">E</span>
+          <span id="interact-text"></span>
+        </div>
+
+        <div id="toasts" class="toasts" aria-live="polite"></div>
+        <div id="pickup-layer" class="pickup-layer"></div>
+        <div id="killfeed" class="killfeed"></div>
+
+        <!-- Speed / Space (bottom-left) -->
+        <section id="speed-panel" class="glass panel speed-panel">
+          <div class="eyebrow">Geschwindigkeit</div>
+          <div class="speed-row">
+            <span id="speed-value">0,0</span>
+            <span class="speed-unit">m/s</span>
+          </div>
+          <div class="speed-sub" id="speed-sub">Zu Fuß · Aurora-Station</div>
+          <div class="panel-divider"></div>
+          <div class="space-row">
+            <span class="space-orb"></span>
+            <div class="space-text">
+              <b id="space-label">WELTALL · Sektor 7</b>
+              <span id="travel-label">Aurora-Orbit · 0 AE vom Sprungpunkt</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Atmosphere / Gravity (bottom-right) -->
+        <section id="env-panel" class="glass panel env-panel">
+          <div class="env-head">
+            <div>
+              <div class="eyebrow" id="env-type">Hauptbasis · Orbitalstation</div>
+              <div class="env-name" id="env-name">Aurora-Hauptbasis</div>
+            </div>
+            <div class="env-atmo-orb" id="env-orb"><span></span></div>
+          </div>
+          <div class="env-telemetry">
+            <div class="tele tele-g">
+              <div class="tele-top"><span class="tele-label">Gravitation</span><span class="tele-key">G</span></div>
+              <div class="tele-value" id="env-gravity">1,00 G</div>
+              <div class="tele-bar"><i id="env-g-bar"></i></div>
+              <div class="tele-note" id="env-g-note">Erdanziehung</div>
+            </div>
+            <div class="tele tele-p">
+              <div class="tele-top"><span class="tele-label">Luftdruck</span><span class="tele-key">atm</span></div>
+              <div class="tele-value" id="env-pressure">1,00 atm</div>
+              <div class="tele-bar"><i id="env-p-bar"></i></div>
+              <div class="tele-note" id="env-p-note">Normaldruck</div>
+            </div>
+          </div>
+          <div class="env-atmo-row">
+            <div class="atmo-swatch" id="env-atmo-swatch"><i></i><i></i><i></i></div>
+            <div class="atmo-text">
+              <span class="tele-label">Atmosphäre <em id="env-breath">atembar</em></span>
+              <b id="env-atmo">Atmosphärenkuppel · N₂/O₂</b>
+            </div>
+            <div class="env-temp"><small>Temperatur</small><b id="env-temp">21 °C</b></div>
+          </div>
+          <div class="env-effect" id="env-effect">1 G · Normale Schwerkraft · Düsen und Sprünge wie auf der Erde.</div>
+        </section>
+
+        <!-- Vitals + Hotbar (bottom-center) -->
+        <section id="bottom-center" class="bottom-center">
+          <div id="vitals" class="glass panel vitals">
+            <div class="vital-head"><span class="eyebrow" id="vital-mode">ZU FUSS</span><span class="vital-state" id="vital-state">Fit wie ein Astronaut</span></div>
+            <div class="vital-row">
+              <span class="vital-ico hp">♥</span>
+              <div class="vital-main"><div class="vital-label"><span id="vital-hp-label">Leben</span><b id="vital-hp-text">100</b></div><div class="vital-track"><i id="vital-hp-fill"></i></div></div>
+            </div>
+            <div class="vital-row" id="vital-jet-row">
+              <span class="vital-ico jet">▲</span>
+              <div class="vital-main"><div class="vital-label"><span>Jetpack-Treibstoff</span><b id="vital-jet-text">100 %</b></div><div class="vital-track jet"><i id="vital-jet-fill"></i></div></div>
+            </div>
+            <div class="vital-row hidden" id="vital-hull-row">
+              <span class="vital-ico hull">◆</span>
+              <div class="vital-main"><div class="vital-label"><span id="vital-hull-label">Schiffshülle</span><b id="vital-hull-text">200</b></div><div class="vital-track hull"><i id="vital-hull-fill"></i></div></div>
+            </div>
+            <div class="vital-row hidden" id="vital-boost-row">
+              <span class="vital-ico boost">»</span>
+              <div class="vital-main"><div class="vital-label"><span>Nachbrenner</span><b id="vital-boost-text">100 %</b></div><div class="vital-track boost"><i id="vital-boost-fill"></i></div></div>
+            </div>
+          </div>
+          <div id="hotbar-wrap" class="hotbar-wrap">
+            <div class="hotbar-label" id="hotbar-label">AUSRÜSTUNG · [1–5] oder [Q] wechseln</div>
+            <div id="hotbar" class="glass panel hotbar"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ───────────────────────── LOADING ───────────────────────── -->
+      <div id="loading-overlay" class="overlay hidden">
+        <div class="loading-box">
+          <div class="loading-orbit"><i></i><i></i><i></i></div>
+          <div class="loading-title" id="loading-title">KOSMOS WIRD AUFGEWÄRM T …</div>
+          <div class="loading-sub" id="loading-sub">Orbits werden berechnet</div>
+        </div>
+      </div>
+
+      <!-- ───────────────────────── PAUSE / RESUME ───────────────────────── -->
+      <div id="resume-overlay" class="overlay hidden">
+        <div class="resume-card glass">
+          <div class="eyebrow">Pause · Maus freigegeben</div>
+          <h2>Bereit für den nächsten Streich?</h2>
+          <p class="resume-lead">Hol dir die Maussteuerung zurück oder spring direkt in ein Menü.</p>
+          <div class="resume-note hidden" id="resume-note">🧊 <b>Solo-Pause:</b> Die Welt steht still, solange dieses Menü offen ist.</div>
+          <button type="button" id="resume-btn" class="btn btn-primary btn-wide btn-lg">Weiter spielen <span class="kbd-inline">Maus fangen</span></button>
+          <div class="resume-grid">
+            <button type="button" class="btn btn-ghost" data-action="map"><span data-ico="map"></span> Sternenkarte <kbd>M</kbd></button>
+            <button type="button" class="btn btn-ghost" data-action="hangar"><span data-ico="hangar"></span> Hangar <kbd>H</kbd></button>
+            <button type="button" class="btn btn-ghost" data-action="builder"><span data-ico="builder"></span> Builder <kbd>B</kbd></button>
+            <button type="button" class="btn btn-ghost" data-action="armory"><span data-ico="target"></span> Arsenal <kbd>X</kbd></button>
+            <button type="button" class="btn btn-ghost" data-action="help"><span data-ico="help"></span> Hilfe <kbd>?</kbd></button>
+          </div>
+          <div class="resume-keys">
+            <span><kbd>WASD</kbd> Laufen</span><span><kbd>Maus</kbd> Umsehen</span><span><kbd>Leertaste</kbd> Sprung / Jetpack</span><span><kbd>Shift</kbd> Sprint / Boost</span>
+            <span><kbd>LMB</kbd> Schießen</span><span><kbd>F</kbd> Schiff / Fahrzeug</span><span><kbd>E</kbd> Benutzen</span><span><kbd>V</kbd> 3. Person</span><span><kbd>X</kbd> Arsenal</span><span><kbd>G</kbd> Emote</span>            <button type="button" id="resume-focus-btn" class="resume-focus-toggle" title="Fokus-Modus: HUD verkleinern / einblenden [F2]"><span data-ico="focus"></span> Fokus-HUD <kbd>F2</kbd></button><span><kbd>Enter</kbd> Chat</span>
+          </div>
+          <div class="resume-foot">
+            <span class="muted" id="resume-world">Aurora-Hauptbasis</span>
+            <button type="button" id="leave-btn" class="btn btn-ghost btn-sm">Spiel verlassen</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───────────────────────── WARP ───────────────────────── -->
+      <div id="warp-overlay" class="overlay hidden">
+        <div class="warp-stars"></div>
+        <div class="warp-content">
+          <div class="eyebrow">Hyperraumantrieb aktiv</div>
+          <div class="warp-title" id="warp-title">ZIEL WIRD ANGESTEUERT</div>
+          <div class="warp-sub" id="warp-sub">Kurs berechnen …</div>
+          <div class="warp-bar"><i></i></div>
+        </div>
+      </div>
+
+      <!-- ───────────────────────── DEATH ───────────────────────── -->
+      <div id="death-overlay" class="overlay hidden">
+        <div class="death-card">
+          <div class="death-icon">💫</div>
+          <div class="eyebrow">Ausgeschieden · Autopilot übernimmt</div>
+          <h2 id="death-title">Aua! Das war kosmisch.</h2>
+          <p id="death-quip">Dein Anzug riecht jetzt leicht nach gegrilltem Astronauten.</p>
+          <div class="death-count"><span id="death-count">2,0</span><small>Sekunden bis zum Respawn</small></div>
+          <div class="death-bar"><i id="death-bar-fill"></i></div>
+          <div class="death-dest">Respawn in der <b>Aurora-Hauptbasis</b> · 1,00 G · 1,00 atm</div>
+        </div>
+      </div>
+
+      <!-- ───────────────────────── MODALS ───────────────────────── -->
+      <div id="modal-root" class="modal-backdrop hidden">
+        <section id="modal-map" class="modal-card map-card hidden" role="dialog" aria-label="Sternenkarte">
+          <header class="modal-head">
+            <div><div class="eyebrow">Navigation · Sektor 7</div><h2>Sternenkarte</h2></div>
+            <button type="button" class="modal-close" data-close="map" aria-label="Schließen">✕</button>
+          </header>
+          <div id="map-body" class="map-body"></div>
+        </section>
+
+        <section id="modal-hangar" class="modal-card hangar-card hidden" role="dialog" aria-label="Hangar">
+          <header class="modal-head">
+            <div><div class="eyebrow">Aurora-Werft · Flotte</div><h2>Hangar</h2></div>
+            <button type="button" class="modal-close" data-close="hangar" aria-label="Schließen">✕</button>
+          </header>
+          <div id="hangar-body" class="hangar-body"></div>
+        </section>
+
+        <section id="modal-builder" class="modal-card builder-card hidden" role="dialog" aria-label="Raumschiff- und Fahrzeug-Builder">
+          <header class="modal-head builder-head">
+            <div><div class="eyebrow">Werkstatt · Raster-Builder</div><h2>Schiffs- &amp; Fahrzeug-Builder</h2></div>
+            <div class="builder-head-right">
+              <span class="chip chip-amber">20 Blöcke · Raumschiff oder Rover</span>
+              <button type="button" class="modal-close" data-close="builder" aria-label="Schließen">✕</button>
+            </div>
+          </header>
+          <div id="builder-body" class="builder-body"></div>
+        </section>
+
+        <section id="modal-armory" class="modal-card armory-card hidden" role="dialog" aria-label="Waffenwand und Arsenal">
+          <header class="modal-head">
+            <div><div class="eyebrow">Aurora-Basis · Waffenwand</div><h2>Waffen &amp; Arsenal</h2></div>
+            <button type="button" class="modal-close" data-close="armory" aria-label="Schließen">✕</button>
+          </header>
+          <div id="armory-body" class="armory-body"></div>
+        </section>
+
+        <section id="modal-help" class="modal-card help-card hidden" role="dialog" aria-label="Hilfe">
+          <header class="modal-head">
+            <div><div class="eyebrow">Handbuch · Kurz &amp; knapp</div><h2>So spielst du KOSMO KRACH</h2></div>
+            <button type="button" class="modal-close" data-close="help" aria-label="Schließen">✕</button>
+          </header>
+          <div class="help-body">
+            <div class="help-grid">
+              <div class="help-col">
+                <h3>🚶 Zu Fuß</h3>
+                <ul class="key-list">
+                  <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Bewegen</span></li>
+                  <li><kbd>Maus</kbd><span>Umsehen &amp; zielen</span></li>
+                  <li><kbd>Leertaste</kbd><span>Springen · in der Luft halten = <b>Jetpack</b></span></li>
+                  <li><kbd>Shift</kbd><span>Sprinten</span></li>
+                  <li><kbd>LMB</kbd><span>Waffe / Werkzeug benutzen</span></li>
+                  <li><kbd>1</kbd>–<kbd>5</kbd> / <kbd>Q</kbd><span>Waffe im 5er-Inventar wechseln</span></li>
+                  <li><kbd>X</kbd><span>Waffenwand / Arsenal öffnen (7 Waffen, max. 5 im Inventar)</span></li>
+                  <li><kbd>V</kbd><span>Third-Person-Ansicht umschalten</span></li>
+                  <li><kbd>E</kbd><span>Leuchtfeuer, Ventil, Sonde, Terminals, Waffenwand</span></li>
+                  <li><kbd>F</kbd><span>In Raumschiff oder Fahrzeug ein- / aussteigen</span></li>
+                  <li><kbd>G</kbd><span>Emote (Tanzen, Drehen, Posieren)</span></li>
+                </ul>
+              </div>
+              <div class="help-col">
+                <h3>🚀 Im Raumschiff</h3>
+                <ul class="key-list">
+                  <li><kbd>Maus</kbd><span>Steuern (Nicken &amp; Gieren)</span></li>
+                  <li><kbd>W</kbd> / <kbd>S</kbd><span>Schub geben / bremsen</span></li>
+                  <li><kbd>A</kbd> / <kbd>D</kbd><span>Seitenruder</span></li>
+                  <li><kbd>Leertaste</kbd> / <kbd>C</kbd><span>Steigen / Sinken</span></li>
+                  <li><kbd>Shift</kbd><span>Nachbrenner</span></li>
+                  <li><kbd>LMB</kbd><span>Laserkanonen abfeuern</span></li>
+                  <li><kbd>M</kbd><span>Sternenkarte – zu Planeten reisen</span></li>
+                  <li><kbd>F</kbd><span>Sanft landen &amp; aussteigen</span></li>
+                </ul>
+                <h3 style="margin-top:18px">🛞 Im Fahrzeug (Rover)</h3>
+                <ul class="key-list">
+                  <li><kbd>W</kbd> / <kbd>S</kbd><span>Gas geben / bremsen &amp; rückwärts</span></li>
+                  <li><kbd>A</kbd> / <kbd>D</kbd><span>Lenken</span></li>
+                  <li><kbd>Leertaste</kbd><span>Handbremse</span> <kbd>Shift</kbd><span>Boost</span></li>
+                  <li><kbd>F</kbd><span>Aussteigen (dabei bremsen)</span></li>
+                </ul>
+                <h3 style="margin-top:18px">🛠️ Menüs &amp; Chat</h3>
+                <ul class="key-list">
+                  <li><kbd>B</kbd><span>Builder öffnen: Raumschiff <b>oder</b> Fahrzeug bauen</span></li>
+                  <li><kbd>M</kbd><span>Sternenkarte: alle 8 Welten, Reisen &amp; Teleport</span></li>
+                  <li><kbd>H</kbd><span>Hangar: Schiffe freischalten &amp; wählen</span></li>
+                  <li><kbd>Enter</kbd><span>Chat schreiben · <kbd>Esc</kbd> schließt</span></li>
+                  <li><kbd>F2</kbd><span>Fokus-Modus: HUD verkleinern / einblenden</span></li>
+                  <li><kbd>Esc</kbd><span>Pause / Maus freigeben</span> <kbd>T</kbd><span>Ton an/aus</span></li>
+                </ul>
+              </div>
+              <div class="help-col">
+                <h3>🌍 Planeten-Physik</h3>
+                <p class="help-p">Jeder Himmelskörper hat eigene <b>Gravitation</b> und eigenen <b>Luftdruck</b>. Beides steht unten rechts und verändert die Physik wirklich:</p>
+                <div class="help-table" id="help-worlds"></div>
+                <h3 style="margin-top:16px">🤝 Fair bleiben</h3>
+                <p class="help-p">Du kannst Crewmitglieder mit Waffen treffen – aber gemeinsam macht es mehr Spaß! Missionen geben Credits für neue Schiffe. Stirbst du, respawnst du nach <b>2 Sekunden</b> in der Aurora-Hauptbasis. Mit dem <b>Schweißbrenner</b> reparierst du Schiff und Crew.</p>
+                <p class="help-p"><b>Solo &amp; Crew:</b> Du kannst allein starten oder mit bis zu 10 Spielern. Allein (1 online) sind Gegner-HP und Gegner-Schaden reduziert, und die Welt pausiert, sobald du ein Menü öffnest. Mit mehr Spielern wachsen die Gegnerwerte – ab 6 Spielern kämpfst du gegen die vollen Werte. Im Chat siehst du alle, Missionserfolge werden gefeiert.</p>
+                <p class="help-p"><b>Wenig HUD?</b> <kbd>F2</kbd> (oder im Pause-Menü „Fokus-HUD“) blendet Profil, Missionen, Chat und Kompass aus. Chat- und Missions-Panel klappen über das kleine Dreieck ein, Menüs schließen per Klick auf den Rand.</p>
+                <p class="help-p"><b>Spielstand &amp; Builder:</b> Dein Fortschritt (Credits, Schiffe, Waffen, Missionen, Baupläne) wird unter deinem <b>Spielernamen</b> gespeichert und beim nächsten Beitritt mit demselben Namen geladen – auch auf einem anderen Gerät. Im Builder warten mit <b>Komet-1</b> (Fertigschiff mit Waffen) und <b>Wüstenfloh</b> (fertiger Rover) zwei fertige Gefährte, die du mit <b>⚡ Spawnen</b> sofort loslässt.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ───────────────────────── START SCREEN ───────────────────────── -->
+      <div id="start-screen">
+        <div class="start-stars"></div>
+        <div class="start-hero">
+          <img src="/images/hero.jpg" alt="Lustige Astronauten mit Jetpacks und einem selbstgebauten Raumschiff im Weltraum" />
+        </div>
+        <div class="start-shade"></div>
+        <div class="start-content">
+          <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 72 72" width="60" height="60" aria-hidden="true">
+              <defs>
+                <linearGradient id="bm1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#69ecff"/><stop offset="1" stop-color="#2c7cff"/></linearGradient>
+                <linearGradient id="bm2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffcf4a"/><stop offset="1" stop-color="#ff7a3d"/></linearGradient>
+              </defs>
+              <circle cx="36" cy="36" r="21" fill="url(#bm1)"/>
+              <circle cx="28" cy="31" r="5" fill="#071326"/><circle cx="44" cy="31" r="5" fill="#071326"/>
+              <circle cx="29.5" cy="29.5" r="1.8" fill="#fff"/><circle cx="45.5" cy="29.5" r="1.8" fill="#fff"/>
+              <path d="M27 43c5 4.5 13 4.5 18 0" fill="none" stroke="#071326" stroke-width="3.4" stroke-linecap="round"/>
+              <ellipse cx="36" cy="37" rx="34" ry="9" fill="none" stroke="url(#bm2)" stroke-width="4.5" transform="rotate(-22 36 37)"/>
+              <circle cx="66" cy="24" r="3.2" fill="#ffcf4a"/>
+            </svg>
+            <div>
+              <div class="brand-name">KOSMO KRACH</div>
+              <div class="brand-tag">3D-WELTRAUM-SANDBOX · SOLO ODER CREW BIS 10</div>
+            </div>
+          </div>
+
+          <h1 class="start-title">Weltraum-Chaos?<br><span>Allein oder mit Freunden!</span></h1>
+          <p class="start-lead">Schnall deinen Jetpack fest, schnapp dir einen Schweißbrenner und bau dir dein eigenes Raumschiff – oder einen Rover für die Planetenoberflächen. Erkunde acht verrückte Welten, erledige Missionen und versohle Lord Krawalls Flotte – allein oder gemeinsam mit bis zu 10 Spielern.</p>
+
+          <div class="start-features">
+            <div class="feat"><b>10</b><span>Spieler pro Crew</span></div>
+            <div class="feat"><b>8 + 1</b><span>Planeten &amp; Hauptbasis</span></div>
+            <div class="feat"><b>20</b><span>Baublöcke · Schiffe &amp; Rover</span></div>
+            <div class="feat"><b>7</b><span>Waffen fürs 5er-Inventar</span></div>
+          </div>
+
+          <form id="join-form" class="join-form" autocomplete="off">
+            <label for="name-input">Wie sollen dich deine Mitstreiter rufen?</label>
+            <div class="join-row">
+              <input id="name-input" type="text" maxlength="16" placeholder="z. B. Kommandant Keks" autocomplete="off" spellcheck="false" />
+              <button type="submit" id="join-btn" class="btn btn-join" title="Gemeinsam mit bis zu 10 Spielern"><span class="join-ico">🚀</span> Crew beitreten</button>
+              <button type="button" id="solo-btn" class="btn btn-solo" title="Allein spielen: angepasste Gegner, Pause in Menüs"><span class="join-ico">🧑‍🚀</span> Solo spielen</button>
+            </div>
+            <div class="start-solo-note"><b>Solo spielen</b> passt Gegner &amp; Boss an dich an. Dein Fortschritt wird unter deinem <b>Namen</b> gespeichert – gleicher Name, gleicher Spielstand.</div>
+            <div id="start-error" class="start-error" role="alert"></div>
+          </form>
+
+          <div class="start-meta">
+            <span><i class="dot online"></i> Server bereit</span>
+            <span id="start-player-count">0/10 online</span>
+            <span>🧑‍🚀 Solo spielbar</span>
+            <span>Kein Download · läuft direkt im Browser</span>
+          </div>
+          <div class="start-footnote">Tipp: <kbd>F2</kbd> blendet das HUD auf das Nötigste aus, <kbd>B</kbd> öffnet den Builder für Schiffe &amp; Fahrzeuge, <kbd>X</kbd> die Waffenwand, <kbd>V</kbd> die Third-Person-Ansicht und <kbd>M</kbd> die Sternenkarte mit allen 8 Welten.</div>
+        </div>
+        <div class="start-badges">
+          <span class="badge-float b1">🪐 Lumen-9 · 0,72 G</span>
+          <span class="badge-float b2">🏜️ Ferro-4 · 0,88 G</span>
+          <span class="badge-float b3">🌊 Thalassa · 1,55 atm</span>
+          <span class="badge-float b4">🔮 Nyx · 0,55 G</span>
+        </div>
+      </div>
+
+      <div id="fatal-error" class="fatal-error hidden"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
